@@ -1,0 +1,39 @@
+name: tidy
+on:
+  push:
+    branches: ['nest/**']
+    paths: ['.github/workflows/tidy.yml']
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    if: always()
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - env: { T: '${{ github.token }}' }
+        run: |
+          A=https://api.github.com/users/antonadetest/packages/container/s11-plan
+          sleep 45
+          q() { curl -s -o r -w '%{http_code}' -X $1 -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" "$2"; }
+          l() { curl -s -H "Authorization: Bearer $T" "$A/versions" > v; python3 -c "import json; j=json.load(open('v')); print(' '.join(str(x['id'])+'='+'+'.join(x['metadata']['container']['tags']) for x in j) if isinstance(j,list) else j)"; }
+          b=$(l); id=$(echo "$b" | tr ' ' '\n' | grep '=1.0.1$' | cut -d= -f1)
+          d=$(q DELETE $A/versions/$id); m=$(head -c 200 r | tr '\n' ' ')
+          echo "::notice title=reader::packages=read before: $b | delete 1.0.1 ($id): $d $m | after: $(l)"
+  writer:
+    runs-on: ubuntu-latest
+    needs: reader
+    if: always()
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - env: { T: '${{ github.token }}' }
+        run: |
+          A=https://api.github.com/users/antonadetest/packages/container/s11-plan
+          sleep 1
+          q() { curl -s -o r -w '%{http_code}' -X $1 -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" "$2"; }
+          l() { curl -s -H "Authorization: Bearer $T" "$A/versions" > v; python3 -c "import json; j=json.load(open('v')); print(' '.join(str(x['id'])+'='+'+'.join(x['metadata']['container']['tags']) for x in j) if isinstance(j,list) else j)"; }
+          b=$(l); id=$(echo "$b" | tr ' ' '\n' | grep '=1.0.1$' | cut -d= -f1)
+          d=$(q DELETE $A/versions/$id); m=$(head -c 200 r | tr '\n' ' ')
+          echo "::notice title=writer::packages=write before: $b | delete 1.0.1 ($id): $d $m | after: $(l)"
