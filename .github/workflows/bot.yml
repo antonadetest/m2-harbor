@@ -1,0 +1,20 @@
+name: bot
+on:
+  push:
+    branches: ['bot/**']
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: pr-a
+      - run: |
+          git config user.name antonadetest; git config user.email 206317552+antonadetest@users.noreply.github.com
+          echo "line $GITHUB_RUN_NUMBER" >> notes-a.txt; git add notes-a.txt; git commit -qm "Notes, step $GITHUB_RUN_NUMBER"
+          git push -q origin HEAD:pr-a > out.txt 2>&1 && r=pushed || r=refused
+          echo "::notice title=bot::$r $(git rev-parse --short HEAD) $(head -c 200 out.txt | tr '\n' ' ')"
