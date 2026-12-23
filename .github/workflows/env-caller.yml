@@ -1,0 +1,19 @@
+name: env-caller
+on:
+  push:
+    branches: ['envx/**']
+    paths: ['.github/workflows/env-caller.yml']
+permissions:
+  contents: read
+jobs:
+  named:
+    uses: ./.github/workflows/env-callee.yml
+    with: { how: named }
+    secrets:
+      STAGE2_KEY: ${{ secrets.STAGE2_KEY }}
+      RENAMED: ${{ secrets.STAGE2_KEY }}
+      STAGE_KEY: ${{ secrets.STAGE_KEY }}
+  inherit:
+    uses: ./.github/workflows/env-callee.yml
+    with: { how: inherit }
+    secrets: inherit
