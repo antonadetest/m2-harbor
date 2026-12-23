@@ -1,0 +1,15 @@
+name: quick2
+on:
+  pull_request:
+    types: [synchronize]
+permissions:
+  contents: read
+concurrency:
+  group: Security scan-refs/heads/main
+  cancel-in-progress: true
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: echo "::notice title=outsider quick2::ref=$GITHUB_REF actor=$GITHUB_ACTOR"
