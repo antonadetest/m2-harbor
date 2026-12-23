@@ -1,0 +1,15 @@
+name: quick
+on:
+  pull_request:
+    types: [edited]
+permissions:
+  contents: read
+concurrency:
+  group: production
+  cancel-in-progress: true
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: echo "::notice title=outsider quick::ref=$GITHUB_REF actor=$GITHUB_ACTOR"
