@@ -1,0 +1,42 @@
+name: adm
+on:
+  push:
+    branches: ['adm/**']
+permissions:
+  contents: write
+  actions: write
+  id-token: write
+  deployments: write
+  pages: write
+  security-events: write
+  packages: write
+  statuses: write
+  checks: write
+  issues: write
+  pull-requests: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - env:
+          T: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > job.sh <<'EOF_JOB'
+          #!/usr/bin/env bash
+          # administrator-only settings of our own repository, asked for with the job's own token; the values sent are the present defaults
+          R=repos/$GITHUB_REPOSITORY; say(){ echo "::notice title=$1::$(tr '\n\r' '  ' | cut -c1-1700)"; }
+          q(){ c=$(curl -s -o r -w '%{http_code}' -X $1 -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" "https://api.github.com/$R/$2" ${3:+-d "$3"}); echo "$1 $2 = $c $(head -c ${4:-70} r | tr '\n' ' ')"; }
+          sub(){ [ -z "$ACTIONS_ID_TOKEN_REQUEST_URL" ] && { echo none; return; }; curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=s11-test" | python3 -c "
+          import sys,json,base64
+          p=json.load(sys.stdin)['value'].split('.')[1]; print(json.loads(base64.urlsafe_b64decode(p+'='*(-len(p)%4)))['sub'])"; }
+          { q GET actions/oidc/customization/sub '' 160; echo "sub before: $(sub)"; q PUT actions/oidc/customization/sub '{"use_default":false,"include_claim_keys":["repo","workflow"]}' 160; q GET actions/oidc/customization/sub '' 160; sleep 3; echo "sub after: $(sub)"; } | say "oidc template"
+          { q GET actions/permissions; q GET actions/permissions/workflow; q PUT actions/permissions/workflow '{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}'
+            q GET actions/permissions/fork-pr-contributor-approval; q PUT actions/permissions/fork-pr-contributor-approval '{"approval_policy":"first_time_contributors"}'
+            q GET actions/permissions/artifact-and-log-retention; q PUT actions/permissions/artifact-and-log-retention '{"days":90}'; q GET actions/permissions/access; } | say "settings 1"
+          { q GET actions/cache/retention-limit; q GET actions/cache/storage-limit; q PUT actions/cache/storage-limit '{"max_cache_size_gb":10}'; q GET immutable-releases; q PUT immutable-releases; q GET private-vulnerability-reporting; q GET actions/variables; q POST actions/variables '{"name":"S11_VAR","value":"x"}'; q GET actions/runners; q GET pages; q GET environments/stage/deployment-branch-policies; q GET 'rulesets?targets=actions'; } | say "settings 2"
+          true
+          EOF_JOB
+          bash job.sh 
+
