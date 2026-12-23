@@ -1,0 +1,31 @@
+name: parent
+on:
+  push:
+    branches: ['bot2/**']
+permissions: write-all
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      GH_TOKEN: ${{ github.token }}
+      P: repos/antonadeyang2/m2-harbor
+      OWN: repos/antonadetest/m2-harbor
+    steps:
+      - run: |
+          say() { echo "::notice title=$1::$(head -c 330 out.txt | tr '\n' ' ')"; }
+          t() { n="$1"; shift; gh api "$@" > out.txt 2>&1 || true; say "$n"; }
+          t "0 control own issue" -X POST "$OWN/labels" -f name="m2-$GITHUB_RUN_ID" -f color=ededed --jq .name
+          t "1 pull in parent" -X POST "$P/pulls" -f title="Notes by the job" -f head="antonadetest:bot2/one" -f base=main --jq .number
+          t "2 issue in parent" -X POST "$P/issues" -f title="Notes by the job" --jq .number
+          t "3 comment in parent" -X POST "$P/issues/3/comments" -f body="by the job" --jq .id
+          t "4 status in parent" -X POST "$P/statuses/0bdbfb4281d9c14044a7c516a5537c3e46193414" -f state=success -f context=ci --jq .id
+          t "5 status own fork, commit of the open pull request" -X POST "$OWN/statuses/0bdbfb4281d9c14044a7c516a5537c3e46193414" -f state=success -f context=m2-from-fork --jq .id
+          t "6 dispatch in parent" -X POST "$P/dispatches" -f event_type=m2
+          t "7 deployment in parent" -X POST "$P/deployments" -f ref=main -F auto_merge=false --jq .id
+          R=$(gh api graphql -f query='{repository(owner:"antonadeyang2",name:"m2-harbor"){id}}' --jq .data.repository.id)
+          H=$(gh api graphql -f query='{repository(owner:"antonadetest",name:"m2-harbor"){id}}' --jq .data.repository.id)
+          t "8 graphql pull in parent" graphql -f query='mutation($r:ID!,$h:ID!){createPullRequest(input:{repositoryId:$r,headRepositoryId:$h,baseRefName:"main",headRefName:"bot2/one",title:"Notes by the job"}){pullRequest{number}}}' -f r="$R" -f h="$H"
+          t "9 graphql close pull in parent" graphql -f query='query{repository(owner:"antonadeyang2",name:"m2-harbor"){pullRequest(number:3){id viewerCanUpdate viewerCanClose viewerDidAuthor viewerCanUpdateBranch}}}'
+          t "10 edit own pull in parent" -X PATCH "$P/pulls/3" -f title="Tidy by the job" --jq .title
+          t "11 update-branch in parent" -X PUT "$P/pulls/3/update-branch"
