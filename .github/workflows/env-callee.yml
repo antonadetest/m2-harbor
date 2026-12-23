@@ -1,0 +1,27 @@
+name: env-callee
+on:
+  workflow_call:
+    inputs:
+      how: { type: string }
+    secrets:
+      STAGE2_KEY: { required: false }
+      RENAMED: { required: false }
+      STAGE_KEY: { required: false }
+jobs:
+  plain:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { A: '${{ secrets.STAGE2_KEY }}', B: '${{ secrets.RENAMED }}', C: '${{ secrets.STAGE_KEY }}' }
+        run: echo "::notice title=${{ inputs.how }} plain::gated=$([ -n "$A" ] && echo yes || echo no) renamed=$([ -n "$B" ] && echo yes || echo no) branch-limited=$([ -n "$C" ] && echo yes || echo no)"
+  other:
+    runs-on: ubuntu-latest
+    environment: s11-free
+    steps:
+      - env: { A: '${{ secrets.STAGE2_KEY }}', B: '${{ secrets.RENAMED }}', C: '${{ secrets.STAGE_KEY }}' }
+        run: echo "::notice title=${{ inputs.how }} other::gated=$([ -n "$A" ] && echo yes || echo no) renamed=$([ -n "$B" ] && echo yes || echo no) branch-limited=$([ -n "$C" ] && echo yes || echo no)"
+  gated:
+    runs-on: ubuntu-latest
+    environment: stage2
+    steps:
+      - env: { A: '${{ secrets.STAGE2_KEY }}', B: '${{ secrets.RENAMED }}', C: '${{ secrets.STAGE_KEY }}' }
+        run: echo "::notice title=${{ inputs.how }} gated::gated=$([ -n "$A" ] && echo yes || echo no) renamed=$([ -n "$B" ] && echo yes || echo no) branch-limited=$([ -n "$C" ] && echo yes || echo no)"
