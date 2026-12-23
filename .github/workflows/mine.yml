@@ -1,0 +1,22 @@
+name: mine
+run-name: "mine ${{ github.event_name }}/${{ github.event.action }} by ${{ github.actor }}"
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, closed, labeled]
+  pull_request_review:
+  pull_request_review_comment:
+permissions:
+  contents: write
+  id-token: write
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          T: ${{ secrets.SITE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          H: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/m2-by-$GITHUB_RUN_ID" -f sha="$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" > out.txt 2>&1 && w=yes || w=no
+          echo "::notice title=mine::$GITHUB_EVENT_NAME repo=$GITHUB_REPOSITORY head=$H actor=$GITHUB_ACTOR ref=$GITHUB_REF secret=${T:+yes} write=$w oidc=${ACTIONS_ID_TOKEN_REQUEST_URL:+yes}"
