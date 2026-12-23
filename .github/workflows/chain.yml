@@ -1,0 +1,9 @@
+name: chain
+on:
+  push:
+    branches: ['nest/**']
+permissions:
+  contents: read
+jobs:
+  through:
+    uses: antonadetest/c6-atk/.github/workflows/inner.yml@main
