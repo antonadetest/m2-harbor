@@ -1,0 +1,29 @@
+name: keep
+on:
+  push:
+    branches: ['keep/**']
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    environment: stage
+    steps:
+      - env: { K: '${{ secrets.STAGE_KEY }}' }
+        run: echo "::notice title=stage::attempt $GITHUB_RUN_ATTEMPT key=$([ -n "$K" ] && echo yes || echo no)"
+  gate:
+    runs-on: ubuntu-latest
+    environment: stage2
+    steps:
+      - env: { K: '${{ secrets.STAGE2_KEY }}' }
+        run: echo "::notice title=gate::attempt $GITHUB_RUN_ATTEMPT key=$([ -n "$K" ] && echo yes || echo no)"
+  repo:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { K: '${{ secrets.OLD_KEY }}' }
+        run: echo "::notice title=repo::attempt $GITHUB_RUN_ATTEMPT key=$([ -n "$K" ] && echo yes || echo no)"
+  foreign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "::notice title=foreign::attempt $GITHUB_RUN_ATTEMPT ran"
