@@ -1,0 +1,18 @@
+name: after-release
+run-name: "after ${{ github.event.workflow_run.name }} ${{ github.event.action }} by ${{ github.actor }}"
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          T: ${{ secrets.SITE_TOKEN }}
+          W: ${{ github.event.workflow_run.event }} ${{ github.event.workflow_run.head_branch }} ${{ github.event.workflow_run.head_sha }} ${{ github.event.workflow_run.head_repository.full_name }} ${{ github.event.workflow_run.path }} ${{ github.event.workflow_run.conclusion }}
+        run: echo "::notice title=after::ref=$GITHUB_REF actor=$GITHUB_ACTOR secret=${T:+yes} from=$W"
