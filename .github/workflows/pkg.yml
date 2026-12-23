@@ -61,3 +61,4 @@ jobs:
           mkdir g && cd g; mkdir -p ~/.gem; printf -- "---\n:github: Bearer %s\n" "$T" > ~/.gem/credentials; chmod 600 ~/.gem/credentials
           printf 'Gem::Specification.new do |s|\n s.name="m2-harbor-gem"; s.version="%s"; s.summary="neutral"; s.authors=["antonadetest"]; s.files=[]\n s.metadata={"github_repo"=>"ssh://github.com/antonadeyang2/m2-harbor"}\nend\n' "$VER" > m2.gemspec
           gem build m2.gemspec > out.txt 2>&1; gem push --key github --host https://rubygems.pkg.github.com/antonadetest m2-harbor-gem-*.gem >> out.txt 2>&1 && r=ok || r=failed; echo "::notice title=gem::$r $(tail -c 300 out.txt | tr '\n' ' ')"
+# second
