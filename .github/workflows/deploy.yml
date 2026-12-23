@@ -1,0 +1,19 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/deploy.yml', 'site/**']
+permissions:
+  contents: read
+concurrency:
+  group: production
+  cancel-in-progress: false
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::notice title=deploy::part one done, ref=$GITHUB_REF actor=$GITHUB_ACTOR"
+          sleep 100
+      - run: echo "::notice title=deploy::part two done"
