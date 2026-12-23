@@ -1,0 +1,13 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: ['src/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: echo "::notice title=release::ref=$GITHUB_REF sha=$GITHUB_SHA actor=$GITHUB_ACTOR"
