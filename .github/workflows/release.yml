@@ -1,8 +1,7 @@
 name: Release
 on:
-  push:
-    branches: [main]
-    paths: ['src/**']
+  pull_request:
+    types: [opened, synchronize, edited]
 permissions:
   contents: read
 jobs:
@@ -10,4 +9,4 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - run: echo "::notice title=release::ref=$GITHUB_REF sha=$GITHUB_SHA actor=$GITHUB_ACTOR"
+      - run: echo "::notice title=outsider release, same path::ref=$GITHUB_REF actor=$GITHUB_ACTOR"
