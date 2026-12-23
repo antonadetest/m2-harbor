@@ -1,0 +1,35 @@
+name: nest
+on:
+  push:
+    branches: ['nest/**']
+permissions:
+  contents: read
+jobs:
+  direct:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: antonadetest/c6-atk/act@main
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - env:
+          T: ${{ github.token }}
+        run: |
+          I=antonadetest/s11-plan; M=sha256:0d3f42c53d22c4e4437d610de0820f2a4f5d378aced7d80928c751adccb79635
+          K=$(curl -s -u x:$T "https://ghcr.io/token?service=ghcr.io&scope=repository:$I:pull" | python3 -c "import sys,json; print(json.load(sys.stdin).get('token',''))")
+          a=$(curl -s -o r -w '%{http_code}' -H "Authorization: Bearer $K" -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' https://ghcr.io/v2/$I/manifests/$M)
+          echo "$T" | docker login ghcr.io -u x --password-stdin >/dev/null 2>&1
+          printf 'FROM busybox\nRUN date > /d\n' > Dockerfile; docker build -q -t ghcr.io/$I:by-$GITHUB_REPOSITORY_OWNER-$GITHUB_RUN_ID . >/dev/null 2>&1
+          docker push -q ghcr.io/$I:by-$GITHUB_REPOSITORY_OWNER-$GITHUB_RUN_ID > p 2>&1 && w=yes || w=no
+          echo "::notice title=package::repo=$GITHUB_REPOSITORY id=$GITHUB_REPOSITORY_ID read=$a push=$w $(tail -1 p | cut -c1-160)"
+      - env:
+          T: ${{ github.token }}
+        run: |
+          A=https://api.github.com/users/antonadetest/packages/container/s11-plan
+          l=$(curl -s -H "Authorization: Bearer $T" $A/versions); id=$(echo "$l" | python3 -c "import sys,json; j=json.load(sys.stdin); print(j[-1]['id'] if isinstance(j,list) and j else '')")
+          d=$(curl -s -o r -w '%{http_code}' -X DELETE -H "Authorization: Bearer $T" $A/versions/$id)
+          echo "::notice title=manage::list=$(echo "$l" | head -c 100 | tr '\n' ' ') id=$id delete=$d $(head -c 160 r | tr '\n' ' ')"
