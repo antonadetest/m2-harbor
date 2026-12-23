@@ -2,8 +2,6 @@ name: listen
 run-name: "listen ${{ github.event_name }}/${{ github.event.action }} by ${{ github.actor }}"
 on:
   registry_package:
-  check_run:
-  check_suite:
   status:
   create:
   delete:
